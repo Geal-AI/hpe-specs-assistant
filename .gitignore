@@ -1,0 +1,53 @@
+# Sensitive Files
+contracts/*.pdf
+contracts/*.docx
+*.key
+*.pem
+*.p12
+
+# Credentials and Secrets
+.env
+.env.local
+secrets/
+credentials/
+*.credentials
+
+# Personal Notes (if you want to keep some notes private)
+notes/private/
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# Editor Files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Temporary Files
+*.tmp
+*.bak
+*.log
+.cache/
+
+# Large Binary Files (add specific extensions as needed)
+*.zip
+*.tar.gz
+*.dmg
+*.iso
+
+# Customer Data (if storing locally - be careful!)
+data/
+*.csv
+*.xlsx
+*.sql
+*.db
+
+# Build artifacts
+node_modules/
+dist/
+build/
+*.pyc
+__pycache__/
