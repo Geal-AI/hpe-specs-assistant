@@ -1,0 +1,32 @@
+# Binaries
+server
+server-embedded
+geal-license
+geal-pack
+hpe-specs-*
+build/
+
+# Data files that shouldn't be committed
+*.db
+*.gealai
+*.gealkb
+*.license
+
+# Python
+__pycache__/
+*.pyc
+.ruff_cache/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+
+# Logs
+*.log
+
+# Session notes (temporary)
+session-*.md

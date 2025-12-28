@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HPE ProLiant Specs Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'hpe-green': '#01A982',
+                        'hpe-green-dark': '#008567',
+                        'hpe-dark': '#1A1A2E',
+                        'hpe-darker': '#12121F',
+                        'hpe-gray': '#425563',
+                        'hpe-light': '#F5F5F5',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body { height: 100%; overflow: hidden; }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #1A1A2E; }
+        ::-webkit-scrollbar-thumb { background: #425563; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #01A982; }
+        
+        /* Smooth scrolling */
+        .scroll-smooth { scroll-behavior: smooth; }
+        
+        /* Markdown table styling */
+        .message-content table { 
+            border-collapse: collapse; 
+            margin: 1rem 0; 
+            font-size: 0.875rem;
+            min-width: 100%;
+        }
+        .message-content .table-wrapper {
+            overflow-x: auto;
+            margin: 1rem 0;
+        }
+        .message-content th, .message-content td { 
+            border: 1px solid #425563; 
+            padding: 0.5rem 0.75rem; 
+            text-align: left;
+            white-space: nowrap;
+        }
+        .message-content th { 
+            background: #2D3748; 
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+        .message-content tr:nth-child(even) { 
+            background: rgba(66, 85, 99, 0.2); 
+        }
+        .message-content tr:hover {
+            background: rgba(1, 169, 130, 0.1);
+        }
+        .message-content code {
+            background: #2D3748;
+            padding: 0.125rem 0.375rem;
+            border-radius: 0.25rem;
+            font-size: 0.875rem;
+            font-family: 'Monaco', 'Menlo', monospace;
+        }
+        .message-content pre {
+            background: #2D3748;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+        }
+        .message-content pre code {
+            background: transparent;
+            padding: 0;
+        }
+        .message-content ul, .message-content ol {
+            margin-left: 1.5rem;
+            margin-top: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .message-content li {
+            margin-bottom: 0.25rem;
+        }
+        .message-content h2, .message-content h3 {
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #01A982;
+        }
+        .message-content h2 { font-size: 1.25rem; }
+        .message-content h3 { font-size: 1.1rem; }
+        .message-content p { margin-bottom: 0.5rem; }
+        .message-content hr {
+            border-color: #425563;
+            margin: 1rem 0;
+        }
+        .message-content strong {
+            color: #01A982;
+        }
+        
+        /* Loading animation */
+        .typing-indicator span {
+            animation: bounce 1.4s infinite ease-in-out;
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #01A982;
+            border-radius: 50%;
+            margin: 0 2px;
+        }
+        .typing-indicator span:nth-child(1) { animation-delay: 0s; }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes bounce {
+            0%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-8px); }
+        }
+        
+        /* Message animations */
+        .message-enter {
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Quick action buttons */
+        .quick-action {
+            transition: all 0.2s ease;
+        }
+        .quick-action:hover {
+            background: rgba(1, 169, 130, 0.2);
+            border-color: #01A982;
+        }
+        
+        /* Input focus glow */
+        .input-glow:focus {
+            box-shadow: 0 0 0 3px rgba(1, 169, 130, 0.2);
+        }
+        
+        /* Scroll to bottom button */
+        .scroll-btn {
+            transition: all 0.2s ease;
+        }
+        .scroll-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            transition: width 0.3s ease, opacity 0.3s ease;
+            overflow: hidden;
+        }
+        .sidebar.collapsed {
+            width: 0 !important;
+            min-width: 0 !important;
+            opacity: 0;
+            pointer-events: none;
+            border-right: none;
+        }
+        .sidebar.collapsed * {
+            visibility: hidden;
+        }
+        .session-item {
+            transition: all 0.2s ease;
+        }
+        .session-item:hover {
+            background: rgba(1, 169, 130, 0.1);
+        }
+        .session-item.active {
+            background: rgba(1, 169, 130, 0.2);
+            border-left: 3px solid #01A982;
+        }
+        .session-item .delete-btn {
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .session-item:hover .delete-btn {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-hpe-dark text-white h-screen flex flex-col overflow-hidden">
+    <!-- Header - Full Width -->
+    <header class="bg-hpe-darker border-b border-hpe-gray px-4 py-3 flex items-center justify-between flex-shrink-0">
+        <div class="flex items-center gap-3">
+            <!-- Toggle Sidebar -->
+            <button id="toggle-sidebar-btn" class="p-2 rounded-lg hover:bg-hpe-gray/30 text-gray-400 hover:text-white" title="Toggle sidebar">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
+            <!-- HPE-style logo -->
+            <div class="w-9 h-9 bg-hpe-green rounded-lg flex items-center justify-center shadow-lg">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                          d="M5 12h14M5 12l4-4m-4 4l4 4M19 12l-4-4m4 4l-4 4"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-base font-semibold">HPE ProLiant Specs Assistant</h1>
+                <p class="text-xs text-gray-400">Server configuration and specifications</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <!-- New Chat button - visible when sidebar is collapsed -->
+            <button id="header-new-chat-btn" class="hidden text-sm text-hpe-green hover:text-white flex items-center gap-1 px-3 py-1.5 rounded hover:bg-hpe-gray/30 transition-colors" title="New Chat">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                New
+            </button>
+            <button id="clear-btn" class="text-sm text-gray-400 hover:text-white flex items-center gap-1 px-3 py-1.5 rounded hover:bg-hpe-gray/30 transition-colors" title="Clear current chat">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+                Clear
+            </button>
+            <span id="status" class="text-sm text-gray-400 flex items-center gap-2 px-3 py-1.5 bg-hpe-gray/20 rounded-full">
+                <span class="w-2 h-2 bg-hpe-green rounded-full"></span>
+                Ready
+            </span>
+        </div>
+    </header>
+
+    <!-- Content Area - Sidebar + Main -->
+    <div class="flex-1 flex overflow-hidden">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="sidebar w-64 bg-hpe-darker border-r border-hpe-gray flex flex-col flex-shrink-0">
+            <!-- Sidebar Header -->
+            <div class="p-4 border-b border-hpe-gray flex items-center justify-between">
+                <h2 class="text-sm font-semibold text-gray-300">Chat History</h2>
+                <button id="new-chat-btn" class="p-1.5 rounded-lg hover:bg-hpe-gray/30 text-hpe-green" title="New Chat">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- Sessions List -->
+            <div id="sessions-list" class="flex-1 overflow-y-auto py-2">
+                <!-- Sessions will be populated here -->
+            </div>
+            
+            <!-- Sidebar Footer -->
+            <div class="p-3 border-t border-hpe-gray text-xs text-gray-500">
+                <span id="session-count">0 sessions</span>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <!-- Main Chat Area -->
+        <main class="flex-1 flex flex-col overflow-hidden relative">
+            <!-- Messages Container -->
+            <div id="messages" class="flex-1 overflow-y-auto scroll-smooth px-4 py-6">
+                <div class="max-w-4xl mx-auto space-y-6">
+                    <!-- Welcome Message -->
+                    <div class="message-enter" id="welcome-message">
+                        <div class="flex gap-3">
+                            <div class="w-9 h-9 bg-hpe-green rounded-lg flex items-center justify-center flex-shrink-0 shadow">
+                                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                          d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                                </svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="text-sm font-medium text-hpe-green mb-1">HPE Specs Assistant</div>
+                                <div class="message-content bg-hpe-gray/20 rounded-lg rounded-tl-none p-4 text-gray-200">
+                                    <p>Welcome! I can help you with HPE ProLiant server specifications and configurations.</p>
+                                    <p class="mt-3 text-gray-400 text-sm">Try one of these example queries:</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Quick Action Buttons -->
+                        <div class="ml-12 mt-3 flex flex-wrap gap-2">
+                            <button class="quick-action text-sm px-3 py-2 bg-hpe-gray/20 border border-hpe-gray/50 rounded-lg text-gray-300 hover:text-white" 
+                                    onclick="askQuestion('What processors are supported on DL380 Gen12?')">
+                                What processors are supported on DL380 Gen12?
+                            </button>
+                            <button class="quick-action text-sm px-3 py-2 bg-hpe-gray/20 border border-hpe-gray/50 rounded-lg text-gray-300 hover:text-white"
+                                    onclick="askQuestion('List memory options for DL345')">
+                                List memory options for DL345
+                            </button>
+                            <button class="quick-action text-sm px-3 py-2 bg-hpe-gray/20 border border-hpe-gray/50 rounded-lg text-gray-300 hover:text-white"
+                                    onclick="askQuestion('What is SKU P71122-B21?')">
+                                What is SKU P71122-B21?
+                            </button>
+                            <button class="quick-action text-sm px-3 py-2 bg-hpe-gray/20 border border-hpe-gray/50 rounded-lg text-gray-300 hover:text-white"
+                                    onclick="askQuestion('Compare DL380 and DL345 processors')">
+                                Compare DL380 and DL345 processors
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Scroll to bottom button -->
+            <button id="scroll-btn" class="scroll-btn hidden absolute bottom-24 right-8 w-10 h-10 bg-hpe-green rounded-full shadow-lg flex items-center justify-center hover:bg-hpe-green-dark transition-colors">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
+                </svg>
+            </button>
+
+            <!-- Input Area -->
+            <div class="border-t border-hpe-gray bg-hpe-darker p-4 flex-shrink-0">
+                <div class="max-w-4xl mx-auto">
+                    <form id="chat-form" class="flex gap-3">
+                        <div class="flex-1 relative">
+                            <input type="text" 
+                                   id="user-input" 
+                                   placeholder="Ask about HPE ProLiant servers..." 
+                                   class="input-glow w-full bg-hpe-gray/30 border border-hpe-gray rounded-xl px-4 py-3 pr-12
+                                          text-white placeholder-gray-400 focus:outline-none focus:border-hpe-green
+                                          transition-all"
+                                   autocomplete="off">
+                            <div class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 text-xs hidden sm:block">
+                                Press Enter
+                            </div>
+                        </div>
+                        <button type="submit" 
+                                id="send-btn"
+                                class="bg-hpe-green hover:bg-hpe-green-dark text-white px-5 py-3 rounded-xl
+                                       font-medium transition-all flex items-center gap-2 disabled:opacity-50
+                                       disabled:cursor-not-allowed shadow-lg hover:shadow-xl hover:-translate-y-0.5">
+                            <span class="hidden sm:inline">Send</span>
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                      d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                            </svg>
+                        </button>
+                    </form>
+                    <div class="flex items-center justify-between mt-2 text-xs text-gray-500">
+                        <span>Powered by embedded HPE QuickSpecs documentation</span>
+                        <div class="flex items-center gap-3">
+                            <span id="version-tag" class="font-mono" title="Build version"></span>
+                            <span id="llm-status"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================================
+        // State Management
+        // ============================================================================
+        
+        // Generate or retrieve browser session ID
+        function getBrowserSessionId() {
+            let sessionId = localStorage.getItem('hpe-browser-session-id');
+            if (!sessionId) {
+                sessionId = 'browser_' + Math.random().toString(36).substr(2, 9);
+                localStorage.setItem('hpe-browser-session-id', sessionId);
+            }
+            return sessionId;
+        }
+        
+        const browserSessionId = getBrowserSessionId();
+        let currentChatSessionId = null;
+        let sessions = [];
+
+        // ============================================================================
+        // DOM Elements
+        // ============================================================================
+        
+        const messagesContainer = document.getElementById('messages');
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const statusEl = document.getElementById('status');
+        const clearBtn = document.getElementById('clear-btn');
+        const scrollBtn = document.getElementById('scroll-btn');
+        const llmStatusEl = document.getElementById('llm-status');
+        const sidebar = document.getElementById('sidebar');
+        const toggleSidebarBtn = document.getElementById('toggle-sidebar-btn');
+        const newChatBtn = document.getElementById('new-chat-btn');
+        const headerNewChatBtn = document.getElementById('header-new-chat-btn');
+        const sessionsList = document.getElementById('sessions-list');
+        const sessionCountEl = document.getElementById('session-count');
+
+        // ============================================================================
+        // API Functions
+        // ============================================================================
+        
+        async function apiRequest(method, path, body = null) {
+            const options = {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Browser-Session-ID': browserSessionId
+                }
+            };
+            if (body) {
+                options.body = JSON.stringify(body);
+            }
+            const response = await fetch(`/api/v1${path}`, options);
+            if (!response.ok) {
+                throw new Error(`API error: ${response.status}`);
+            }
+            if (response.status === 204) return null;
+            return response.json();
+        }
+
+        async function loadSessions() {
+            try {
+                const data = await apiRequest('GET', '/sessions');
+                sessions = data.sessions || [];
+                renderSessionsList();
+            } catch (e) {
+                console.error('Failed to load sessions:', e);
+            }
+        }
+
+        async function createSession() {
+            try {
+                const session = await apiRequest('POST', '/sessions');
+                sessions.unshift({
+                    id: session.id,
+                    title: session.title,
+                    message_count: 0,
+                    created_at: session.created_at,
+                    updated_at: session.updated_at
+                });
+                renderSessionsList();
+                return session.id;
+            } catch (e) {
+                console.error('Failed to create session:', e);
+                return null;
+            }
+        }
+
+        async function loadSession(sessionId) {
+            try {
+                const session = await apiRequest('GET', `/sessions/${sessionId}`);
+                currentChatSessionId = sessionId;
+                renderSessionMessages(session.messages);
+                highlightActiveSession();
+            } catch (e) {
+                console.error('Failed to load session:', e);
+            }
+        }
+
+        async function deleteSession(sessionId) {
+            try {
+                await apiRequest('DELETE', `/sessions/${sessionId}`);
+                sessions = sessions.filter(s => s.id !== sessionId);
+                renderSessionsList();
+                
+                // If we deleted the current session, start a new one
+                if (currentChatSessionId === sessionId) {
+                    currentChatSessionId = null;
+                    clearConversationUI();
+                }
+            } catch (e) {
+                console.error('Failed to delete session:', e);
+            }
+        }
+
+        async function sendMessageToSession(content, onStatus, onContent, onComplete) {
+            // Create session if needed
+            if (!currentChatSessionId) {
+                currentChatSessionId = await createSession();
+                if (!currentChatSessionId) {
+                    throw new Error('Failed to create session');
+                }
+            }
+
+            return new Promise((resolve, reject) => {
+                const eventSource = new EventSource(
+                    `/api/v1/sessions/${currentChatSessionId}/messages/stream?` + 
+                    new URLSearchParams({
+                        role: 'user',
+                        content: content,
+                        process: 'true'
+                    })
+                );
+                
+                // We need to use POST, so we'll use fetch with streaming instead
+                fetch(`/api/v1/sessions/${currentChatSessionId}/messages/stream`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Browser-Session-ID': browserSessionId
+                    },
+                    body: JSON.stringify({
+                        role: 'user',
+                        content: content,
+                        process: true
+                    })
+                }).then(response => {
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder();
+                    let buffer = '';
+                    let fullContent = '';
+
+                    function processEvents(text) {
+                        buffer += text;
+                        const lines = buffer.split('\n');
+                        buffer = lines.pop() || ''; // Keep incomplete line in buffer
+
+                        let currentEvent = null;
+                        for (const line of lines) {
+                            if (line.startsWith('event: ')) {
+                                currentEvent = line.substring(7);
+                            } else if (line.startsWith('data: ') && currentEvent) {
+                                try {
+                                    const data = JSON.parse(line.substring(6));
+                                    handleEvent(currentEvent, data);
+                                } catch (e) {
+                                    // Ignore parse errors
+                                }
+                                currentEvent = null;
+                            }
+                        }
+                    }
+
+                    function handleEvent(event, data) {
+                        switch (event) {
+                            case 'status':
+                                if (onStatus) onStatus(data.step, data.message);
+                                break;
+                            case 'content':
+                                fullContent += data.chunk;
+                                if (onContent) onContent(data.chunk, fullContent);
+                                break;
+                            case 'complete':
+                                if (onComplete) onComplete(data.message, fullContent);
+                                // Update session in list
+                                const sessionIndex = sessions.findIndex(s => s.id === currentChatSessionId);
+                                if (sessionIndex >= 0) {
+                                    sessions[sessionIndex].message_count += 2;
+                                    sessions[sessionIndex].updated_at = new Date().toISOString();
+                                    if (sessions[sessionIndex].title === 'New Chat') {
+                                        sessions[sessionIndex].title = content.substring(0, 50) + (content.length > 50 ? '...' : '');
+                                    }
+                                    const session = sessions.splice(sessionIndex, 1)[0];
+                                    sessions.unshift(session);
+                                    renderSessionsList();
+                                }
+                                break;
+                            case 'done':
+                                resolve({ success: true });
+                                break;
+                            case 'error':
+                                reject(new Error(data.message));
+                                break;
+                        }
+                    }
+
+                    function read() {
+                        reader.read().then(({ done, value }) => {
+                            if (done) {
+                                if (buffer) processEvents(buffer);
+                                return;
+                            }
+                            processEvents(decoder.decode(value, { stream: true }));
+                            read();
+                        }).catch(reject);
+                    }
+
+                    read();
+                }).catch(reject);
+            });
+        }
+
+        // ============================================================================
+        // UI Rendering
+        // ============================================================================
+        
+        function renderSessionsList() {
+            sessionsList.innerHTML = sessions.map(session => `
+                <div class="session-item px-3 py-2 mx-2 rounded-lg cursor-pointer flex items-center gap-2 group ${session.id === currentChatSessionId ? 'active' : ''}"
+                     data-session-id="${session.id}">
+                    <svg class="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+                    </svg>
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm text-gray-200 truncate">${escapeHtml(session.title)}</div>
+                        <div class="text-xs text-gray-500">${session.message_count} messages</div>
+                    </div>
+                    <button class="delete-btn p-1 rounded hover:bg-red-500/20 text-gray-500 hover:text-red-400"
+                            onclick="event.stopPropagation(); deleteSession('${session.id}')"
+                            title="Delete chat">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                    </button>
+                </div>
+            `).join('');
+
+            // Add click handlers
+            sessionsList.querySelectorAll('.session-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    loadSession(item.dataset.sessionId);
+                });
+            });
+
+            sessionCountEl.textContent = `${sessions.length} session${sessions.length !== 1 ? 's' : ''}`;
+        }
+
+        function highlightActiveSession() {
+            sessionsList.querySelectorAll('.session-item').forEach(item => {
+                item.classList.toggle('active', item.dataset.sessionId === currentChatSessionId);
+            });
+        }
+
+        function renderSessionMessages(messages) {
+            const container = messagesContainer.querySelector('.max-w-4xl');
+            // Clear all but keep welcome message structure
+            container.innerHTML = '';
+            
+            // Add welcome if no messages
+            if (!messages || messages.length === 0) {
+                container.innerHTML = getWelcomeMessageHTML();
+                return;
+            }
+
+            // Render each message
+            messages.forEach(msg => {
+                addMessageToUI(msg.role, msg.content);
+            });
+        }
+
+        function getWelcomeMessageHTML() {
+            return `
+                <div class="message-enter" id="welcome-message">
+                    <div class="flex gap-3">
+                        <div class="w-9 h-9 bg-hpe-green rounded-lg flex items-center justify-center flex-shrink-0 shadow">
+                            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                      d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                            </svg>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="text-sm font-medium text-hpe-green mb-1">HPE Specs Assistant</div>
+                            <div class="message-content bg-hpe-gray/20 rounded-lg rounded-tl-none p-4 text-gray-200">
+                                <p>Welcome! I can help you with HPE ProLiant server specifications and configurations.</p>
+                                <p class="mt-3 text-gray-400 text-sm">Try one of these example queries:</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="ml-12 mt-3 flex flex-wrap gap-2">
+                        <button class="quick-action text-sm px-3 py-2 bg-hpe-gray/20 border border-hpe-gray/50 rounded-lg text-gray-300 hover:text-white" 
+                                onclick="askQuestion('What processors are supported on DL380 Gen12?')">
+                            What processors are supported on DL380 Gen12?
+                        </button>
+                        <button class="quick-action text-sm px-3 py-2 bg-hpe-gray/20 border border-hpe-gray/50 rounded-lg text-gray-300 hover:text-white"
+                                onclick="askQuestion('List memory options for DL345')">
+                            List memory options for DL345
+                        </button>
+                        <button class="quick-action text-sm px-3 py-2 bg-hpe-gray/20 border border-hpe-gray/50 rounded-lg text-gray-300 hover:text-white"
+                                onclick="askQuestion('What is SKU P71122-B21?')">
+                            What is SKU P71122-B21?
+                        </button>
+                        <button class="quick-action text-sm px-3 py-2 bg-hpe-gray/20 border border-hpe-gray/50 rounded-lg text-gray-300 hover:text-white"
+                                onclick="askQuestion('Compare DL380 and DL345 processors')">
+                            Compare DL380 and DL345 processors
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ============================================================================
+        // Markdown & Message Handling
+        // ============================================================================
+
+        // Configure marked for safe rendering
+        marked.setOptions({
+            breaks: true,
+            gfm: true,
+        });
+
+        function processMarkdown(content) {
+            let html = marked.parse(content);
+            html = html.replace(/<table>/g, '<div class="table-wrapper"><table>');
+            html = html.replace(/<\/table>/g, '</table></div>');
+            return html;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function setStatus(text, isLoading = false) {
+            if (isLoading) {
+                statusEl.innerHTML = `<span class="w-2 h-2 bg-yellow-400 rounded-full animate-pulse"></span> ${text}`;
+                statusEl.className = 'text-sm text-yellow-400 flex items-center gap-2 px-3 py-1.5 bg-yellow-400/10 rounded-full';
+            } else {
+                statusEl.innerHTML = `<span class="w-2 h-2 bg-hpe-green rounded-full"></span> ${text}`;
+                statusEl.className = 'text-sm text-gray-400 flex items-center gap-2 px-3 py-1.5 bg-hpe-gray/20 rounded-full';
+            }
+        }
+
+        function scrollToBottom() {
+            messagesContainer.scrollTo({ top: messagesContainer.scrollHeight, behavior: 'smooth' });
+        }
+
+        function checkScrollPosition() {
+            const isNearBottom = messagesContainer.scrollHeight - messagesContainer.scrollTop - messagesContainer.clientHeight < 100;
+            scrollBtn.classList.toggle('hidden', isNearBottom);
+            scrollBtn.classList.toggle('flex', !isNearBottom);
+        }
+
+        // Counter to ensure unique message IDs even within the same millisecond
+        let messageIdCounter = 0;
+        
+        function addMessageToUI(role, content, isStreaming = false, statusMessage = null) {
+            const messageId = 'msg-' + Date.now() + '-' + (messageIdCounter++);
+            const isUser = role === 'user';
+            const container = messagesContainer.querySelector('.max-w-4xl');
+            
+            // Remove welcome message if exists
+            const welcome = document.getElementById('welcome-message');
+            if (welcome) welcome.remove();
+            
+            // Status indicator HTML (shown instead of bouncing dots)
+            const statusHtml = statusMessage 
+                ? `<div class="status-indicator flex items-center gap-2 text-gray-400">
+                       <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                           <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                           <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                       </svg>
+                       <span class="status-text">${statusMessage}</span>
+                   </div>`
+                : '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+            
+            const messageHtml = `
+                <div class="message-enter" id="${messageId}">
+                    <div class="flex gap-3 ${isUser ? 'flex-row-reverse' : ''}">
+                        <div class="w-9 h-9 ${isUser ? 'bg-hpe-gray' : 'bg-hpe-green'} rounded-lg flex items-center justify-center flex-shrink-0 shadow">
+                            ${isUser 
+                                ? '<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>'
+                                : '<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>'
+                            }
+                        </div>
+                        <div class="flex-1 min-w-0 ${isUser ? 'flex flex-col items-end' : ''}">
+                            <div class="text-sm font-medium ${isUser ? 'text-gray-300' : 'text-hpe-green'} mb-1 flex items-center gap-2">
+                                ${isUser ? 'You' : 'HPE Specs Assistant'}
+                                ${isUser ? `<span class="text-xs font-normal text-gray-500">${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>` : ''}
+                            </div>
+                            <div class="message-content ${isUser ? 'bg-hpe-green/20 rounded-lg rounded-tr-none' : 'bg-hpe-gray/20 rounded-lg rounded-tl-none'} p-4 text-gray-200 ${isUser ? 'inline-block max-w-[85%]' : ''}">
+                                ${isStreaming ? statusHtml : (isUser ? escapeHtml(content) : processMarkdown(content))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            container.insertAdjacentHTML('beforeend', messageHtml);
+            scrollToBottom();
+            
+            return messageId;
+        }
+        
+        function updateMessageStatus(messageId, statusMessage) {
+            const messageEl = document.getElementById(messageId);
+            if (messageEl) {
+                const statusText = messageEl.querySelector('.status-text');
+                if (statusText) {
+                    statusText.textContent = statusMessage;
+                } else {
+                    // Create status indicator if it doesn't exist
+                    const contentEl = messageEl.querySelector('.message-content');
+                    if (contentEl) {
+                        contentEl.innerHTML = `
+                            <div class="status-indicator flex items-center gap-2 text-gray-400">
+                                <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                                <span class="status-text">${statusMessage}</span>
+                            </div>`;
+                    }
+                }
+            }
+        }
+
+        function updateMessage(messageId, content) {
+            const messageEl = document.getElementById(messageId);
+            if (messageEl) {
+                const contentEl = messageEl.querySelector('.message-content');
+                if (contentEl) {
+                    contentEl.innerHTML = processMarkdown(content);
+                    scrollToBottom();
+                }
+            }
+        }
+
+        // ============================================================================
+        // Main Functions
+        // ============================================================================
+
+        async function sendMessage(message) {
+            // Add user message to UI
+            addMessageToUI('user', message);
+            
+            // Add placeholder for assistant response with initial status
+            const assistantMsgId = addMessageToUI('assistant', '', true, 'Initializing...');
+            
+            // Disable input
+            userInput.disabled = true;
+            sendBtn.disabled = true;
+            setStatus('Processing...', true);
+            
+            const startTime = Date.now();
+            let streamedContent = '';
+            
+            try {
+                // Send to session API with streaming
+                await sendMessageToSession(
+                    message,
+                    // onStatus callback
+                    (step, statusMessage) => {
+                        updateMessageStatus(assistantMsgId, statusMessage);
+                        setStatus(statusMessage, true);
+                    },
+                    // onContent callback
+                    (chunk, fullContent) => {
+                        streamedContent = fullContent;
+                        updateMessage(assistantMsgId, fullContent);
+                    },
+                    // onComplete callback
+                    (assistantMessage, finalContent) => {
+                        const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+                        setStatus(`Ready (${elapsed}s)`);
+                    }
+                );
+                
+                // If no content was streamed, show error
+                if (!streamedContent) {
+                    updateMessage(assistantMsgId, 'No response received.');
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                updateMessage(assistantMsgId, `**Error:** ${error.message}\n\nPlease try again.`);
+                setStatus('Error');
+            } finally {
+                userInput.disabled = false;
+                sendBtn.disabled = false;
+                userInput.focus();
+            }
+        }
+
+        function askQuestion(question) {
+            userInput.value = question;
+            sendMessage(question);
+            userInput.value = '';
+        }
+
+        function clearConversationUI() {
+            const container = messagesContainer.querySelector('.max-w-4xl');
+            container.innerHTML = getWelcomeMessageHTML();
+            userInput.focus();
+        }
+
+        async function startNewChat() {
+            currentChatSessionId = null;
+            clearConversationUI();
+            highlightActiveSession();
+        }
+
+        function toggleSidebar() {
+            sidebar.classList.toggle('collapsed');
+            const isCollapsed = sidebar.classList.contains('collapsed');
+            localStorage.setItem('sidebar-collapsed', isCollapsed);
+            // Show/hide header new chat button based on sidebar state
+            if (isCollapsed) {
+                headerNewChatBtn.classList.remove('hidden');
+            } else {
+                headerNewChatBtn.classList.add('hidden');
+            }
+        }
+        
+        function updateHeaderNewChatButton() {
+            // Show header new chat button if sidebar is collapsed
+            if (sidebar.classList.contains('collapsed')) {
+                headerNewChatBtn.classList.remove('hidden');
+            } else {
+                headerNewChatBtn.classList.add('hidden');
+            }
+        }
+
+        // ============================================================================
+        // Event Listeners
+        // ============================================================================
+
+        messagesContainer.addEventListener('scroll', checkScrollPosition);
+        scrollBtn.addEventListener('click', scrollToBottom);
+
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const message = userInput.value.trim();
+            if (message) {
+                userInput.value = '';
+                sendMessage(message);
+            }
+        });
+
+        clearBtn.addEventListener('click', () => {
+            if (currentChatSessionId) {
+                deleteSession(currentChatSessionId);
+            } else {
+                clearConversationUI();
+            }
+        });
+
+        toggleSidebarBtn.addEventListener('click', toggleSidebar);
+        newChatBtn.addEventListener('click', startNewChat);
+        headerNewChatBtn.addEventListener('click', startNewChat);
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                userInput.focus();
+                userInput.select();
+            }
+            if (e.key === 'Escape' && document.activeElement === userInput) {
+                userInput.value = '';
+            }
+        });
+
+        // ============================================================================
+        // Initialization
+        // ============================================================================
+
+        async function checkStatus() {
+            try {
+                const response = await fetch('/ready');
+                const data = await response.json();
+                
+                if (data.llm_enabled) {
+                    const modelName = data.llm_model || 'Unknown';
+                    llmStatusEl.innerHTML = `<span class="text-hpe-green">AI: ${modelName}</span>`;
+                } else {
+                    llmStatusEl.innerHTML = '<span class="text-gray-500">AI disabled</span>';
+                }
+                
+                const versionEl = document.getElementById('version-tag');
+                if (data.version) {
+                    const commit = data.version.git_commit?.substring(0, 7) || 'dev';
+                    const buildTime = data.version.build_time || '';
+                    let displayTime = '';
+                    if (buildTime) {
+                        displayTime = buildTime.replace('_', ' ').substring(0, 16);
+                    }
+                    versionEl.textContent = displayTime ? `v${commit} (${displayTime})` : `v${commit}`;
+                    versionEl.title = `Git commit: ${data.version.git_commit || 'unknown'}\nBuild time: ${buildTime || 'unknown'}`;
+                }
+            } catch (e) {
+                llmStatusEl.innerHTML = '';
+            }
+        }
+
+        async function init() {
+            // Restore sidebar state
+            if (localStorage.getItem('sidebar-collapsed') === 'true') {
+                sidebar.classList.add('collapsed');
+            }
+            
+            // Update header new chat button visibility
+            updateHeaderNewChatButton();
+            
+            // Load sessions
+            await loadSessions();
+            
+            // Check server status
+            await checkStatus();
+            
+            // Focus input
+            userInput.focus();
+        }
+
+        init();
+    </script>
+</body>
+</html>

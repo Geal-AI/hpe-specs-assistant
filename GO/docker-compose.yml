@@ -1,0 +1,44 @@
+services:
+  # HPE Specs Assistant API Server
+  hpe-specs:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+        reservations:
+          memory: 64M
+
+  # Lobe Chat UI - Pre-configured to use HPE Specs Assistant
+  lobe-chat:
+    image: lobehub/lobe-chat:latest
+    ports:
+      - "127.0.0.1:3210:3210"
+    environment:
+      # Disable all default providers
+      - ENABLED_OPENAI=0
+      - ENABLED_OLLAMA=0
+      
+      # Configure OpenAI provider to point to our HPE Specs server
+      - OPENAI_API_KEY=hpe-specs-key
+      - OPENAI_PROXY_URL=http://hpe-specs:8080/v1
+      - OPENAI_MODEL_LIST=-all,+hpe-specs-assistant=HPE ProLiant Specs Assistant
+      
+      # App settings
+      - ACCESS_CODE=
+      - NEXT_PUBLIC_BASE_PATH=
+    depends_on:
+      hpe-specs:
+        condition: service_healthy
+    restart: unless-stopped

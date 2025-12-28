@@ -1,0 +1,16 @@
+Analyze this question about HPE ProLiant servers.
+
+Available server models: {{.Models}}
+
+Question: "{{.Question}}"
+
+Extract as JSON:
+{
+  "target_models": ["model names mentioned or implied"],
+  "categories": ["processor", "memory", "storage", "networking", "gpu", "power", "cooling", "configuration", "overview", "chassis", "security", "management"],
+  "intent": "lookup|compare|configure|recommend|list|explain",
+  "entities": [{"type": "sku|capacity|speed|model|cores|wattage", "value": "...", "unit": "..."}],
+  "clarification": null or "question if ambiguous"
+}
+
+JSON only:
