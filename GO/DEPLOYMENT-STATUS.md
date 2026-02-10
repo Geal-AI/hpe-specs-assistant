@@ -40,8 +40,8 @@
 
 To push the image:
 1. Create GitHub PAT with `write:packages` scope
-2. Login: `echo $GITHUB_TOKEN | docker login ghcr.io -u mwhite42 --password-stdin`
-3. Push: `docker push ghcr.io/mwhite42/hpe-specs-assistant:latest`
+2. Login: `echo $GITHUB_TOKEN | docker login ghcr.io -u geal-ai --password-stdin`
+3. Push: `docker push ghcr.io/geal-ai/hpe-specs-assistant:latest`
 
 ## 🚀 Ready to Use
 
@@ -101,13 +101,13 @@ ssh user@server "cd /opt/hpe && tar xzf hpe-deploy.tar.gz && ./deploy.sh"
 **Option 3: Push to registry (once authenticated)**
 ```bash
 # Setup authentication (see REGISTRY-SETUP.md)
-docker push ghcr.io/mwhite42/hpe-specs-assistant:latest
+docker push ghcr.io/geal-ai/hpe-specs-assistant:latest
 
 # On remote server
-docker pull ghcr.io/mwhite42/hpe-specs-assistant:latest
+docker pull ghcr.io/geal-ai/hpe-specs-assistant:latest
 docker run -d -p 8088:8088 \
   -e LLM_ENDPOINTS="..." \
-  ghcr.io/mwhite42/hpe-specs-assistant:latest
+  ghcr.io/geal-ai/hpe-specs-assistant:latest
 ```
 
 ## 📊 Image Details
@@ -115,7 +115,7 @@ docker run -d -p 8088:8088 \
 ```
 REPOSITORY                                   TAG       SIZE        COMPRESSED
 ghcr.io/geal-ai/hpe-specs-assistant         latest    47.3MB      13.5MB
-ghcr.io/mwhite42/hpe-specs-assistant        latest    47.3MB      13.5MB
+ghcr.io/geal-ai/hpe-specs-assistant        latest    47.3MB      13.5MB
 ```
 
 **Includes:**
@@ -137,7 +137,7 @@ ghcr.io/mwhite42/hpe-specs-assistant        latest    47.3MB      13.5MB
 1. **Deploy locally**: `docker-compose -f docker-compose.simple.yml up -d`
 2. **Test**: `curl http://localhost:8088/ready`
 3. **Setup registry auth**: Follow `REGISTRY-SETUP.md`
-4. **Push to registry**: `docker push ghcr.io/mwhite42/hpe-specs-assistant:latest`
+4. **Push to registry**: `docker push ghcr.io/geal-ai/hpe-specs-assistant:latest`
 5. **Deploy to remote**: Use any method above
 
 ## 📚 Documentation

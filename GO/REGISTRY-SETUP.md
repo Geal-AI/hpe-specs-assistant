@@ -23,7 +23,7 @@ To push images to ghcr.io, you need a Personal Access Token (PAT) with `write:pa
 gh auth refresh -h github.com -s write:packages
 
 # Login to Docker
-gh auth token | docker login ghcr.io -u mwhite42 --password-stdin
+gh auth token | docker login ghcr.io -u geal-ai --password-stdin
 ```
 
 ### Login to Registry
@@ -31,12 +31,12 @@ gh auth token | docker login ghcr.io -u mwhite42 --password-stdin
 ```bash
 # Using your PAT
 export GITHUB_TOKEN="ghp_your_token_here"
-echo $GITHUB_TOKEN | docker login ghcr.io -u mwhite42 --password-stdin
+echo $GITHUB_TOKEN | docker login ghcr.io -u geal-ai --password-stdin
 
 # Or save to file
 echo $GITHUB_TOKEN > ~/.github-token
 chmod 600 ~/.github-token
-cat ~/.github-token | docker login ghcr.io -u mwhite42 --password-stdin
+cat ~/.github-token | docker login ghcr.io -u geal-ai --password-stdin
 ```
 
 ## Pushing Images
@@ -46,10 +46,10 @@ cat ~/.github-token | docker login ghcr.io -u mwhite42 --password-stdin
 ```bash
 # Tag image
 docker tag ghcr.io/geal-ai/hpe-specs-assistant:latest \
-  ghcr.io/mwhite42/hpe-specs-assistant:latest
+  ghcr.io/geal-ai/hpe-specs-assistant:latest
 
 # Push
-docker push ghcr.io/mwhite42/hpe-specs-assistant:latest
+docker push ghcr.io/geal-ai/hpe-specs-assistant:latest
 ```
 
 ### To Organization Registry (geal-ai)
@@ -68,7 +68,7 @@ docker push ghcr.io/geal-ai/hpe-specs-assistant:latest
 
 By default, images are private. To make public:
 
-1. Go to https://github.com/users/mwhite42/packages/container/hpe-specs-assistant
+1. Go to https://github.com/orgs/geal-ai/packages/container/hpe-specs-assistant
 2. Click "Package settings"
 3. Scroll to "Danger Zone"
 4. Click "Change visibility"
@@ -77,7 +77,7 @@ By default, images are private. To make public:
 ## Pull Without Authentication (Public Images)
 
 ```bash
-docker pull ghcr.io/mwhite42/hpe-specs-assistant:latest
+docker pull ghcr.io/geal-ai/hpe-specs-assistant:latest
 ```
 
 ## Using in Docker Compose
@@ -87,7 +87,7 @@ docker pull ghcr.io/mwhite42/hpe-specs-assistant:latest
 ```yaml
 services:
   hpe-specs:
-    image: ghcr.io/mwhite42/hpe-specs-assistant:latest
+    image: ghcr.io/geal-ai/hpe-specs-assistant:latest
     # ... rest of config
 ```
 
@@ -95,7 +95,7 @@ services:
 
 ```bash
 # Login first
-echo $GITHUB_TOKEN | docker login ghcr.io -u mwhite42 --password-stdin
+echo $GITHUB_TOKEN | docker login ghcr.io -u geal-ai --password-stdin
 
 # Then pull/run
 docker-compose up -d
@@ -106,11 +106,11 @@ docker-compose up -d
 ```bash
 # Check image exists
 curl -H "Authorization: Bearer $GITHUB_TOKEN" \
-  https://ghcr.io/v2/mwhite42/hpe-specs-assistant/tags/list
+  https://ghcr.io/v2/gealai/hpe-specs-assistant/tags/list
 
 # Pull and test
-docker pull ghcr.io/mwhite42/hpe-specs-assistant:latest
-docker run --rm ghcr.io/mwhite42/hpe-specs-assistant:latest --help
+docker pull ghcr.io/geal-ai/hpe-specs-assistant:latest
+docker run --rm ghcr.io/geal-ai/hpe-specs-assistant:latest --help
 ```
 
 ## Troubleshooting
@@ -132,7 +132,7 @@ unauthorized: authentication required
 **Solution:** Login again with proper credentials:
 ```bash
 gh auth refresh -h github.com -s write:packages
-gh auth token | docker login ghcr.io -u mwhite42 --password-stdin
+gh auth token | docker login ghcr.io -u geal-ai --password-stdin
 ```
 
 ### Can't Find Package
@@ -149,10 +149,10 @@ docker login
 
 # Tag
 docker tag ghcr.io/geal-ai/hpe-specs-assistant:latest \
-  mwhite42/hpe-specs-assistant:latest
+  gealai/hpe-specs-assistant:latest
 
 # Push
-docker push mwhite42/hpe-specs-assistant:latest
+docker push gealai/hpe-specs-assistant:latest
 ```
 
 ## For CI/CD
@@ -171,5 +171,5 @@ In GitHub Actions:
     password: ${{ secrets.GHCR_TOKEN }}
 
 - name: Push image
-  run: docker push ghcr.io/mwhite42/hpe-specs-assistant:latest
+  run: docker push ghcr.io/geal-ai/hpe-specs-assistant:latest
 ```
