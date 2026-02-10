@@ -228,4 +228,60 @@ help: ## Show this help
 	@echo "  make deploy         # Deploy to remote server"
 	@echo "  make dist           # Create distribution package"
 
+# ============================================================================
+# Docker targets
+# ============================================================================
+
+.PHONY: docker-build
+docker-build: check-master-key ## Build Docker image
+	@echo "Building Docker image..."
+	docker build --build-arg MASTER_KEY="$(MASTER_KEY)" \
+		-t ghcr.io/geal-ai/hpe-specs-assistant:latest \
+		-f Dockerfile .
+	@echo "✓ Docker image built: ghcr.io/geal-ai/hpe-specs-assistant:latest"
+
+.PHONY: docker-deploy
+docker-deploy: docker-build ## Build and deploy with local Ollama
+	docker-compose -f docker-compose.deploy.yml up -d
+	@echo "Waiting for services to start..."
+	@sleep 5
+	@echo "✓ Services started. Pulling Ollama model..."
+	docker exec ollama ollama pull qwen3:32b || echo "Note: Ollama model will download in background"
+	@echo ""
+	@echo "✓ Deployment complete!"
+	@echo "Access: http://localhost:8088"
+	@echo "Logs: docker-compose -f docker-compose.deploy.yml logs -f"
+
+.PHONY: docker-deploy-external
+docker-deploy-external: docker-build ## Build and deploy with external LLM
+	docker-compose -f docker-compose.external-llm.yml up -d
+	@echo "✓ Deployed with external LLM"
+	@echo "Access: http://localhost:8088"
+
+.PHONY: docker-stop
+docker-stop: ## Stop Docker containers
+	docker-compose -f docker-compose.deploy.yml down 2>/dev/null || true
+	docker-compose -f docker-compose.external-llm.yml down 2>/dev/null || true
+	@echo "✓ Containers stopped"
+
+.PHONY: docker-logs
+docker-logs: ## Show Docker container logs
+	docker-compose -f docker-compose.deploy.yml logs -f
+
+.PHONY: docker-push
+docker-push: check-master-key docker-build ## Build and push to registry
+	@echo "Pushing to GitHub Container Registry..."
+	docker push ghcr.io/geal-ai/hpe-specs-assistant:latest
+	@echo "✓ Image pushed"
+
+.PHONY: docker-test
+docker-test: ## Test Docker container
+	@echo "Testing health endpoint..."
+	@curl -sf http://localhost:8088/ready | jq . || echo "Service not responding"
+	@echo ""
+	@echo "Testing query endpoint..."
+	@curl -sf -X POST http://localhost:8088/api/v1/query \
+		-H "Content-Type: application/json" \
+		-d '{"question":"What is the DL380?"}' | jq -r '.answer' | head -5
+
 .DEFAULT_GOAL := help

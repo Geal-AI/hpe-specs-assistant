@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+  # HPE Specs Assistant API Server
+  hpe-specs:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MASTER_KEY: ${MASTER_KEY:-}
+    image: ghcr.io/geal-ai/hpe-specs-assistant:latest
+    container_name: hpe-specs-assistant
+    ports:
+      - "8088:8088"
+    environment:
+      # LLM Configuration - points to Ollama service
+      - LLM_ENDPOINTS=http://ollama:11434/v1
+      - LLM_MODEL=qwen3:32b
+      - GEAL_LEARNING_FILE=learning-migrated.gealai
+    networks:
+      - hpe-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8088/ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      ollama:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 256M
+
+  # Ollama LLM Server (optional - comment out if using external LLM)
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - hpe-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    # Uncomment for CPU-only mode (slower)
+    # environment:
+    #   - OLLAMA_NUM_GPU=0
+
+networks:
+  hpe-network:
+    driver: bridge
+
+volumes:
+  ollama_data:
+    driver: local

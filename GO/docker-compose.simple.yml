@@ -1,0 +1,21 @@
+version: '3.8'
+
+# Simplified deployment - just the HPE Specs service with external LLM
+# Perfect for quick testing or when you already have Ollama running locally
+
+services:
+  hpe-specs:
+    image: ghcr.io/geal-ai/hpe-specs-assistant:latest
+    container_name: hpe-specs-assistant
+    ports:
+      - "8088:8088"
+    environment:
+      # Point to your local Ollama or any OpenAI-compatible endpoint
+      - LLM_ENDPOINTS=http://host.docker.internal:11434/v1
+      - LLM_MODEL=gemma3:1b
+      - GEAL_LEARNING_FILE=learning-migrated.gealai
+    restart: unless-stopped
+    # Use host network mode to easily access local services
+    # network_mode: "host"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
